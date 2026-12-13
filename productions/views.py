@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.forms.models import inlineformset_factory
 from django.db import IntegrityError
+from django.db.models import Prefetch
 from django_comments.views.comments import post_comment
 from django.http import Http404, HttpResponse, HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.conf import settings
@@ -24,7 +25,8 @@ from .objshow import productions_list, productions_for
 
 
 def check_parameters(play_id, play, production_id):
-    production = check_url(Production, production_id)
+    pref = Prefetch('place_set', queryset=ProductionPlace.objects.select_related('place').order_by('start_date', 'press_date', 'end_date'))
+    production = check_url(Production, production_id, queryset=Production.objects.prefetch_related('play__authors').prefetch_related('companies', 'photos', pref))
     try:
         play = check_url(Play, play_id, play)
     except UnmatchingSlugException:
@@ -83,11 +85,11 @@ def production(request, play_id, play, production_id, okay=False, format='html')
     except:
         seen = None
 
-    cast = production.part_set.filter(
+    cast = production.part_set.select_related('person').filter(
         cast=True).order_by('start_date', 'order', 'role', 'person__last_name', 'person__first_name')
-    crew = production.part_set.filter(
+    crew = production.part_set.select_related('person').filter(
         cast=False).order_by('start_date', 'order', 'role', 'person__last_name', 'person__first_name')
-    other = production.part_set.filter(
+    other = production.part_set.select_related('person').filter(
         cast__isnull=True).order_by('start_date', 'order', 'role', 'person__last_name', 'person__first_name')
 
     if format == 'json':
@@ -95,7 +97,7 @@ def production(request, play_id, play, production_id, okay=False, format='html')
         # json_serializer = serializers.get_serializer("json")()
         out = {
             'production': py_serializer.serialize([production], ensure_ascii=False),
-            'places': py_serializer.serialize(production.place_set_ordered(), ensure_ascii=False),
+            'places': py_serializer.serialize(production.place_set.all(), ensure_ascii=False),
             'cast': py_serializer.serialize(cast, ensure_ascii=False),
             'crew': py_serializer.serialize(crew, ensure_ascii=False),
             'other': py_serializer.serialize(other, ensure_ascii=False),
@@ -107,7 +109,7 @@ def production(request, play_id, play, production_id, okay=False, format='html')
 
     return render(request, 'production.html', {
         'production': production,
-        'places': production.place_set_ordered(),
+        'places': production.place_set.all(),
         # 'production_form': production_form,
         # 'production_formset': formset,
         'cast': cast,
@@ -237,7 +239,7 @@ def part_edit(request, play_id, play, production_id, part_id):
         'id': part_id,
         'form': part_form,
         'production': production,
-        'places': production.place_set_ordered(),
+        'places': production.place_set.all(),
     })
 
 
@@ -281,7 +283,7 @@ def production_edit(request, play_id, play, production_id):
         'place_formset': place_formset,
         'companies_formset': companies_formset,
         'production': production,
-        'places': production.place_set_ordered(),
+        'places': production.place_set.all(),
     })
 
 
@@ -306,7 +308,7 @@ def production_edit_cast(request, play_id, play, production_id):
 
     return render(request, 'productions/edit-parts.html', {
         'production': production,
-        'places': production.place_set_ordered(),
+        'places': production.place_set.all(),
         'form': part_form,
         'parts': production.part_set.order_by('-cast', 'order', 'role', 'person__last_name', 'person__first_name'),
     })

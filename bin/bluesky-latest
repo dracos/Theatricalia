@@ -83,7 +83,7 @@ class LatestProductionBot(Bot):
         comments = Comment.objects.filter(is_removed=False, id__gt=latest).order_by('id')
         for c in comments:
             text = c.comment
-            if not re.match('https://[^ ]*$', text):
+            if not re.match('https://[^ ]*$', text) and not re.match('Related links', text):
                 p = c.content_object
                 intro = prettify(f"New observation – {c.user_name} noted, about a production of {p.play.get_title_display()}:\n“")
                 text = prettify(text)

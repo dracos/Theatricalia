@@ -1,12 +1,12 @@
 from datetime import datetime
 from functools import partial
 from django.core.paginator import Paginator, InvalidPage
-from django.db.models import Q, Max, Min, Case, When, F
+from django.db.models import Q, Max, Min, Case, When, F, Prefetch
 from django.db.models.functions import Coalesce
 # from django.db.models.expressions import RawSQL
 from django.http import Http404
 from django.shortcuts import render
-from .models import Production, Part, ProductionCompany
+from .models import Production, Part, ProductionCompany, Place as ProductionPlace
 from plays.models import Play
 from places.models import Place
 from people.models import Person
@@ -19,17 +19,18 @@ from fields import ApproximateDateField
 def productions_filter(object, type, date_filter):
     o = None
     now = datetime.now()
+    pref = Prefetch('place_set', queryset=ProductionPlace.objects.select_related('place').prefetch_related('place__other_names').order_by('start_date', 'press_date', 'end_date'))
 
     if isinstance(object, Place):
-        o = object.productions_here
+        o = object.productions_here.select_related('production__play').prefetch_related('place__other_names', 'production__companies')
         annotate_extra = ''
         filter_extra = False
     elif isinstance(object, Person) or isinstance(object, Play) or isinstance(object, ProductionCompany):
-        o = object.productions
+        o = object.productions.select_related('play').prefetch_related('companies', pref)
         annotate_extra = 'place__'
         filter_extra = False
     elif type == 'places':
-        o = Production.objects
+        o = Production.objects.select_related('play').prefetch_related('companies', pref)
         annotate_extra = 'place__'
         filter_extra = True
     else:

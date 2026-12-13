@@ -93,7 +93,17 @@ class Place(models.Model):
     def name_for_date(self, date):
         if not date:
             return self._str_with_name()
-        name = self.other_names.filter(start_date__lte=date, end_date__gte=date).first()
+        name = None
+        for n in self.other_names.all():
+            if n.start_date and n.end_date and n.start_date <= date and n.end_date >= date:
+                name = n
+                break
+            # if n.start_date and not n.end_date and n.start_date <= date:
+            #     name = n
+            #     break
+            # if not n.start_date and n.end_date and n.end_date >= date:
+            #     name = n
+            #     break
         if name:
             name = '%s (now %s)' % (name.get_name_display(), self.get_name_display())
         return self._str_with_name(name)

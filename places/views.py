@@ -19,9 +19,14 @@ from people.models import Person
 from photos.forms import PhotoForm
 
 
+def check_parameters(place_id, place=None):
+    place = check_url(Place, place_id, place, queryset=Place.objects.prefetch_related('children', 'photos'))
+    return place
+
+
 def place_short_url(request, place_id):
     try:
-        place = check_url(Place, place_id)
+        place = check_parameters(place_id)
     except UnmatchingSlugException as e:
         place = e.args[0]
     return HttpResponsePermanentRedirect(place.get_absolute_url())
@@ -29,7 +34,7 @@ def place_short_url(request, place_id):
 
 def place_productions(request, place_id, place, type):
     try:
-        place = check_url(Place, place_id, place)
+        place = check_parameters(place_id, place)
     except UnmatchingSlugException as e:
         return HttpResponsePermanentRedirect(e.args[0].get_absolute_url())
     return productions_list(request, place, type, 'places/production_list.html')
@@ -37,7 +42,7 @@ def place_productions(request, place_id, place, type):
 
 def productions(request, place_id, place):
     try:
-        place = check_url(Place, place_id, place)
+        place = check_parameters(place_id, place)
     except UnmatchingSlugException as e:
         return HttpResponsePermanentRedirect(e.args[0].get_absolute_url())
 
@@ -53,7 +58,7 @@ def productions(request, place_id, place):
 
 def people(request, place_id, place):
     try:
-        place = check_url(Place, place_id, place)
+        place = check_parameters(place_id, place)
     except UnmatchingSlugException as e:
         return HttpResponsePermanentRedirect(e.args[0].get_absolute_url())
 
@@ -74,7 +79,7 @@ def people(request, place_id, place):
 @login_required
 def place_edit(request, place_id, place):
     try:
-        place = check_url(Place, place_id, place)
+        place = check_parameters(place_id, place)
     except UnmatchingSlugException as e:
         return HttpResponsePermanentRedirect(e.args[0].get_absolute_url())
 
@@ -108,7 +113,7 @@ def place_edit(request, place_id, place):
 
 def place(request, place_id, place):
     try:
-        place = check_url(Place, place_id, place)
+        place = check_parameters(place_id, place)
     except UnmatchingSlugException as e:
         return HttpResponsePermanentRedirect(e.args[0].get_absolute_url())
 
@@ -136,7 +141,7 @@ def place(request, place_id, place):
 # @login_required
 # def place_alert(request, place_id, place, type):
 #    try:
-#        place = check_url(Place, place_id, place)
+#        place = check_parameters(place_id, place)
 #    except UnmatchingSlugException as e:
 #        return HttpResponsePermanentRedirect(e.args[0].get_absolute_url())
 #
@@ -178,6 +183,8 @@ class PlaceList(ListMixin, ListView):
             objs2 = Name.objects.filter(**args)
             letter = letter.upper()
         self.letter = letter
+        objs1 = objs1.select_related('parent').prefetch_related('productions')
+        objs2 = objs2.select_related('place__parent').prefetch_related('place__productions')
         objs = sorted(list(objs1) + list(objs2), key=lambda p: p.name)
         return objs
 
@@ -203,4 +210,4 @@ class LocationList(ListMixin, ListView):
             letter = letter.upper()
         self.letter = letter
         objs = objs.order_by('town', 'name')
-        return objs
+        return objs.select_related('parent').prefetch_related('productions')

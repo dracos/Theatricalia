@@ -163,12 +163,13 @@ class Production(models.Model):
         start_date = None
         end_date = None
         press_date = None
-        for place in self._get_place_set():
-            if not start_date:
+        for place in self.place_set.all():
+            if place.start_date and (not start_date or place.start_date < start_date):
                 start_date = place.start_date
-            if not press_date:
+            if place.press_date and (not press_date or place.press_date < press_date):
                 press_date = place.press_date
-            end_date = place.end_date
+            if place.end_date and (not end_date or place.end_date > end_date):
+                end_date = place.end_date
         return start_date, press_date, end_date
 
     def date_summary(self):

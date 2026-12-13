@@ -49,11 +49,11 @@ or search for a location to find things near you.
 by {{ production.get_companies_display }}{% endif %},
     {% endthumbnail %}
 
-{% if production.places.count == 1 %}
+{% if production.place_set.count == 1 %}
     {{ production.date_summary|prettify }},
-    at <a href="{{ production.places.all.0.get_absolute_url }}">{{ production.places.all.0.get_name_display|prettify }}</a>.</p>
+    at <a href="{{ production.place_set.all.0.place.get_absolute_url }}">{{ production.place_set.all.0.place.get_name_display|prettify }}</a>.</p>
 {% else %}
-    {% if production.places.count == 0 %}
+    {% if production.place_set.count == 0 %}
                 at an unknown location.
     {% else %}
                        at
@@ -106,13 +106,13 @@ at the <a href="/place/46/courtyard-theatre-stratford-upon-avon">Courtyard Theat
 <li><strong>&hellip;addition:</strong>
 {% if latest_production %}
 <a href="{{ latest_production.get_absolute_url }}">{{ latest_production.play.get_title_display|prettify }}</a>,
-{% if latest_production.places.count == 1 %}
-    at <a href="{{ latest_production.places.all.0.get_absolute_url }}">{{ latest_production.places.all.0|prettify }}</a>,
+{% if latest_production.place_set.count == 1 %}
+    at <a href="{{ latest_production.place_set.all.0.place.get_absolute_url }}">{{ latest_production.place_set.all.0.place|prettify }}</a>,
     {{ latest_production.date_summary|prettify }}.
     {% if latest_production.place_set.all.0.press_date and latest_production.place_set.all.0.start_date %}
         Press night was {{ latest_production.place_set.all.0.press_date|date:"jS F Y"|prettify }}.
     {% endif %}
-{% elif latest_production.places.count == 0 %}
+{% elif latest_production.place_set.count == 0 %}
     at an unknown location.
 {% else %}
     {% firstof latest_production.place_set_ordered|length as places %}

@@ -1,9 +1,9 @@
 import random
 from django_comments.models import Comment
-from django.db.models import Count
+from django.db.models import Count, Prefetch
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
-from productions.models import Production, Part
+from productions.models import Production, Part, Place as ProdPlace
 from plays.models import Play
 from places.models import Place
 from people.models import Person
@@ -31,16 +31,17 @@ def home(request):
         latest_news = {}
 
     try:
-        latest = Production.objects.all().order_by('-id')[0]
+        p = Prefetch('place_set', queryset=ProdPlace.objects.select_related('place'))
+        latest = Production.objects.select_related('play').prefetch_related(p).order_by('-id')[0]
     except IndexError:
         latest = {}
 
     try:
-        latest_comment = Comment.objects.filter(is_removed=False).order_by('-submit_date')[0]
+        latest_comment = Comment.objects.filter(is_removed=False).exclude(comment__startswith='Related links').select_related('user__profile').prefetch_related('content_object__play').order_by('-submit_date')[0]
     except IndexError:
         latest_comment = {}
 
-    random_photo = Photo.objects.exclude(id__gte=149, id__lte=159).filter(content_type=22).order_by('?')[:1]
+    random_photo = Photo.objects.exclude(id__gte=149, id__lte=159).filter(content_type=22).prefetch_related('content_object__place_set__place', 'content_object__play').order_by('?')[:1]
     if random.randint(1, 10) == 1:
         random_photo = None
 

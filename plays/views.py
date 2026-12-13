@@ -131,4 +131,4 @@ class PlayList(ListMixin, ListView):
                 | Q(title__istartswith="'%s" % letter)
                 | Q(title__istartswith='"%s' % letter)
             )
-        return objs
+        return objs.prefetch_related('authors')

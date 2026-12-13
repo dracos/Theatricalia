@@ -11,7 +11,7 @@ class UnmatchingSlugException(Exception):
     pass
 
 
-def check_url(type, id, slug=None):
+def check_url(type, id, slug=None, queryset=None):
     mistyped = False
     try:
         id = base32_to_int(id)
@@ -21,7 +21,9 @@ def check_url(type, id, slug=None):
     except:
         raise Http404('Could not match id %s' % id)
     try:
-        obj = type.objects.get(id=id)
+        if queryset is None:
+            queryset = type.objects
+        obj = queryset.get(id=id)
     except type.DoesNotExist:
         content_type = ContentType.objects.get_for_model(type)
         try:

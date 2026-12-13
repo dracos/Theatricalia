@@ -1,8 +1,8 @@
 {% load prettify %}
 
-{% if production.places.count == 1 %}
+{% if production.place_set.count == 1 %}
     {{ production.date_summary|prettify }},
-    at <span itemprop="location" itemscope itemtype="http://schema.org/PerformingArtsTheater"><a itemprop="url" href="{{ production.places.all.0.get_absolute_url }}">{{ production.place_set.all.0.name_for_date|prettify }}</a></span>.</p>
+    at <span itemprop="location" itemscope itemtype="http://schema.org/PerformingArtsTheater"><a itemprop="url" href="{{ production.place_set.all.0.place.get_absolute_url }}">{{ production.place_set.all.0.name_for_date|prettify }}</a></span>.</p>
     {% if production.place_set.all.0.press_date and production.place_set.all.0.start_date %}
         <p>Press night
         {% now "Y-m-d" as todays_date %}
@@ -13,7 +13,7 @@
         {% endif %}
         {{ production.place_set.all.0.press_date|date:"jS F Y"|prettify }}.</p>
     {% endif %}
-{% elif production.places.count == 0 %}
+{% elif production.place_set.count == 0 %}
     at an unknown location.
 {% else %}
     at
