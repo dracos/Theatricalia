@@ -35,7 +35,7 @@ AUTH_USER_MODEL = 'profiles.User'
 
 APPEND_SLASH = False
 
-if 'staging' in OUR_ROOT:
+if 'staging' in OUR_ROOT or 'runserver' in sys.argv:
     DEBUG = True
 else:
     DEBUG = False
